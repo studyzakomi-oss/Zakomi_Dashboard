@@ -1,0 +1,74 @@
+name: بناء واختبار
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: اختبارات وAPK تجريبي
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+      - run: npm run sync
+      - name: بناء النسخة التجريبية
+        working-directory: android
+        run: ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest -PversionName="$(node -p "require('../package.json').version")" -PversionCode="$GITHUB_RUN_NUMBER"
+      - name: لا صلاحية إنترنت
+        run: bash scripts/check-apk.sh android/app/build/outputs/apk/debug/app-debug.apk
+      - run: mkdir out && cp android/app/build/outputs/apk/debug/app-debug.apk out/hayati-debug.apk && cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk out/test.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hayati-debug-apk
+          path: out/hayati-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: device-test-apk
+          path: out/test.apk
+          retention-days: 1
+
+  device:
+    name: تشغيل على محاكي Android
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          path: apk
+          merge-multiple: true
+      - name: تشغيل المحاكي
+        run: bash scripts/emulator.sh "system-images;android-35;default;x86_64"
+      - name: اختبار التطبيق
+        run: bash scripts/device-test.sh apk/hayati-debug.apk apk/test.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: device-report
+          path: device-report
+          retention-days: 14

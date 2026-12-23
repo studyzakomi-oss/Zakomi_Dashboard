@@ -1,0 +1,10 @@
+{
+  "appId": "org.hayati.app",
+  "appName": "حياتي",
+  "webDir": "dist",
+  "backgroundColor": "#1b1b1d",
+  "loggingBehavior": "debug",
+  "plugins": {
+    "SystemBars": { "style": "DARK" }
+  }
+}

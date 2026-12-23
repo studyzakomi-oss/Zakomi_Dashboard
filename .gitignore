@@ -1,0 +1,21 @@
+# توقيع وأسرار وبيانات: لا تُرفع أبدًا
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+.env
+.env.*
+*.db
+*.db-journal
+data*.json
+hayati-*.json
+
+node_modules/
+dist/
+*.apk
+*.aab
+*.log
+.DS_Store
+.idea/
+local.properties
