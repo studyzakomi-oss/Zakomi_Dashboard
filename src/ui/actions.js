@@ -1,15 +1,20 @@
 /* كل زر يحمل data-a، واسمه هنا. الوسيط e هو dataset الزر. */
 import { t } from '../i18n/index.js';
-import { addMonths, nowMinutes, today } from '../lib/dates.js';
+import { add, addMonths, nowMinutes, today } from '../lib/dates.js';
+import { sameDayIn, spread } from '../lib/calendar.js';
+import { DAY_MAX } from '../lib/tips.js';
+import { fasting } from '../lib/hijri.js';
+import { hijriOf } from '../screens/calendar.js';
 import { nextReview } from '../lib/stats.js';
 import { placeOf } from '../lib/cities.js';
-import { batch, cfg, day, draw, patch, S, toast, ui } from '../state.js';
+import { all, batch, cfg, day, draw, newId, patch, S, toast, ui } from '../state.js';
 import { record, SUGGESTED } from '../habits.js';
-import { Native, native, refreshStatus } from '../alarms.js';
+import { askForAlarms, Native, native, refreshStatus } from '../alarms.js';
+import { icon } from './art.js';
 import { setup } from '../screens/settings.js';
 import { closeForm, openForm, openTimes, removeOpen } from './forms.js';
 import * as transfer from './transfer.js';
-import { $, rel } from './parts.js';
+import { $, btn, isTask, rel } from './parts.js';
 import { todayTimes } from './sky.js';
 
 function coords() {
@@ -17,6 +22,16 @@ function coords() {
   setup.lat = $('setLat')?.value ?? setup.lat;
   setup.lng = $('setLng')?.value ?? setup.lng;
 }
+
+/** ينقل المهام إلى أيامها الجديدة دفعة واحدة، مع تراجع */
+async function moveTasks(plan) {
+  const old = plan.map(([id]) => ({ collection: 'tasks', id, data: S.tasks[id] }));
+  if (await batch(plan.map(([id, due]) => ({ collection: 'tasks', id, data: { ...S.tasks[id], due } })))) {
+    const days = [...new Set(plan.map(x => x[1]))].sort().map(rel).join('، ');
+    toast(t.cal.moved(plan.length, days), () => batch(old));
+  }
+}
+const openTasks = () => all('tasks').filter(x => isTask(x) && x.st !== 2);
 
 export const actions = {
   go(e) { location.hash = e.id; $('more').close(); },
@@ -26,7 +41,7 @@ export const actions = {
   removeOpen,
   new(e) {
     const p = {};
-    for (const k of ['area', 'kind', 'group', 'subj']) if (e[k]) p[k] = e[k];
+    for (const k of ['area', 'kind', 'group', 'subj', 'date', 'due', 'next']) if (e[k]) p[k] = e[k];
     if (e.c === 'tasks' && ui.view === 'today') p.due = today();
     openForm(e.c, null, p);
   },
@@ -57,6 +72,32 @@ export const actions = {
     if (await patch('reviews', e.id, now)) toast(t.review.scheduled(rel(now.next)), () => { patch('reviews', e.id, old); patch('days', k, { [flag]: was }); });
   },
 
+  /* التقويم */
+  calMode(e) { ui.cal.mode = e.id; draw(); },
+  calDay(e) { ui.cal.day = e.id; draw(); },
+  calOpen(e) { ui.cal.day = e.id; ui.cal.mode = 'month'; draw(); scrollTo(0, 0); },
+  calToday() { ui.cal.day = today(); draw(); },
+  calMove(e) { ui.cal.day = ui.cal.mode === 'week' ? add(ui.cal.day, 7 * e.v) : sameDayIn(ui.cal.day, addMonths(ui.cal.day.slice(0, 7), +e.v)); draw(); },
+  calHide(e) { patch('settings', 'main', { hide: { [e.id]: !(cfg().hide || {})[e.id] } }); },
+  calAdd() {
+    const k = ui.cal.day, g = $('dlg');
+    g.className = '';
+    g.innerHTML = `<h2 id="dT">${t.cal.add(rel(k))}</h2><div class="adds">${[['events', 'date'], ['tasks', 'due'], ['reviews', 'next'], ['content', 'date']].map(([c, f]) => btn('new', icon(c) + t.f[c], `data-c="${c}" data-${f}="${k}"`)).join('')}</div>${btn('close', t.c.cancel, '', '')}`;
+    g.showModal();
+  },
+
+  /* الاقتراحات */
+  hideTip(e) { patch('settings', 'main', { tips: { [e.id]: add(today(), +e.v - 1) } }); },
+  allTips() { ui.allTips = !ui.allTips; draw(); },
+  spreadLate() { const open = openTasks(); moveTasks(spread(open.filter(x => x.due && x.due < today()), open, today())); },
+  lighten() {
+    const k = today(), open = openTasks(), now = open.filter(x => x.due === k), extra = now.filter(x => x.pri !== 'high').sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, now.length - DAY_MAX);
+    moveTasks(spread(extra, open, add(k, 1)));
+  },
+  examTask(e) { patch('tasks', newId(), { title: t.cal.prepare(S.events[e.id].title), area: 'study', kind: 'todo', pri: 'high', st: 0, due: today(), at: Date.now(), exam: e.id }).then(ok => ok && toast(t.cal.added)); },
+  fastTask(e) { patch('tasks', newId(), { title: t.cal.fast(t.fasting[fasting(e.d, hijriOf(e.d))]), area: 'deen', kind: 'todo', pri: 'normal', st: 0, due: e.d, at: Date.now(), fast: true }).then(ok => ok && toast(t.cal.added)); },
+  book(e) { const x = S.tasks[e.id]; patch('events', newId(), { title: x.title, kind: 'meet', area: x.area, date: today(), days: [], from: e.from, to: e.to, place: '', remind: '', task: e.id }).then(ok => ok && toast(t.cal.booked(e.from, e.to))); },
+
   day(e) { ui.day = e.id; draw(); },
   editList() { ui.editing = !ui.editing; draw(); },
   filter(e) { ui.taskFilter = e.id; draw(); },
@@ -69,8 +110,7 @@ export const actions = {
     if (on) {
       if (!native) return toast(t.alarms.web);
       if (!placeOf(cfg(), 'x')) return toast(t.e.city);
-      try { ui.alarms = await Native.ask(); } catch { return toast(t.alarms.failed); }
-      if (!ui.alarms.enabled) toast(t.alarms.denied);
+      if (!await askForAlarms()) return;
     }
     patch('settings', 'main', { ntf: { [e.id]: on } });
   },

@@ -2,14 +2,16 @@
 
 # حياتي
 
-تطبيق Android لتنظيم اليوم: الصلاة والأذكار والقرآن، والروتين، والدراسة، والمهام، مع تتبع شهري. مجاني ومفتوح المصدر، وبياناتك تبقى على جهازك.
+تطبيق Android من **zakomi TECH** لتنظيم اليوم: الصلاة والأذكار والقرآن، والروتين، والدراسة، والمهام، مع تتبع شهري. مجاني ومفتوح المصدر، وبياناتك تبقى على جهازك.
 
 [English below](#hayati)
 
 - **دون إنترنت:** لا يطلب التطبيق صلاحية الإنترنت أصلًا. لا حسابات ولا إعلانات ولا تحليلات.
 - **مواقيت الصلاة** محسوبة على الجهاز لأكثر من 80 مدينة أو لأي إحداثيات، مع تنبيهات اختيارية لكل صلاة. **المواقيت تقريبية:** طابقها مع مسجدك واضبط الفرق بالدقائق.
+- **تقويم واحد لكل شيء:** المواعيد والحصص والامتحانات، والمهام، والمراجعة، والمحتوى، والصلوات، مع التاريخ الهجري التقديري وتذكير اختياري قبل كل موعد. ثلاثة عروض: شهر، وأسبوع، والقادم.
+- **اقتراحات ذكية على الجهاز:** قواعد واضحة في `src/lib/tips.js`، دون ذكاء اصطناعي ولا إنترنت. توزّع المتأخرات على الأيام الأخف، وتجد وقتًا فارغًا لأهم مهمة، وتذكّر بالامتحان القريب.
 - **عناصر يومية** تختارها وتعدّلها وتوقفها كما تشاء.
-- **الهاتف والتابلت**، طولًا وعرضًا.
+- **الهاتف والتابلت**، طولًا وعرضًا، بمظهر فاتح أو داكن.
 - **تصدير واستيراد** بصيغة JSON.
 
 ## التثبيت
@@ -43,6 +45,7 @@ npm run apk       # android/app/build/outputs/apk/debug/app-debug.apk
 | `src/lib/` | حسابات خالصة: المواقيت، والتواريخ، والتتبع، والاستيراد |
 | `src/screens/` | الأقسام |
 | `src/ui/` | الأجزاء المشتركة والنماذج والأفعال |
+| `src/vendor/zkchar.js` | شخصية zakomi TECH، تُرسم ثابتة |
 | `src/i18n/` | النصوص. لإضافة لغة انسخ `ar.js` |
 | `android/app/src/main/java/` | SQLite والتنبيهات والملفات |
 
@@ -56,6 +59,8 @@ An Android app for organising your day: prayers, adhkar, Quran, routines, study 
 
 - **Offline:** the app does not even request the internet permission. No accounts, ads or analytics. Your data stays on your device.
 - **Prayer times** are computed on the device for 80+ cities or any coordinates, with an optional reminder per prayer. **They are approximate:** check them against your local mosque and adjust by minutes.
+- **One calendar:** events, classes, exams, tasks, reviews, content and prayers, with approximate Hijri dates and optional reminders.
+- **On-device suggestions:** plain rules, no AI service and no network.
 - **Daily items** you choose, edit and pause.
 - **Phones and tablets**, portrait and landscape.
 - **JSON export and import.**
@@ -79,4 +84,4 @@ GitHub Actions builds a debug APK on every push and runs it on an Android emulat
 
 ## License
 
-[MIT](LICENSE). The bundled IBM Plex Sans Arabic font is under the [SIL Open Font License 1.1](public/IBM-Plex-Sans-Arabic-OFL.txt).
+[MIT](LICENSE). The bundled Tajawal font is under the [SIL Open Font License 1.1](public/Tajawal-OFL.txt). The zakomi TECH name, Z logo and character (`src/ui/brand.js`, `src/vendor/zkchar.js`, launcher icon) are brand assets and are not covered by the MIT license; replace them in forks.

@@ -8,12 +8,9 @@ final class AlarmPlan {
 
     private AlarmPlan() {}
 
-    /** آخر تنبيه حان ولم يُعرض بعد، أو -1. */
-    static int due(long[] at, long lastRun, long now) {
-        for (int i = at.length - 1; i >= 0; i--) {
-            if (at[i] <= now) return at[i] > lastRun && now - at[i] <= GRACE ? i : -1;
-        }
-        return -1;
+    /** هل حان وقته ولم يُعرض بعد؟ قد يحين موعد وصلاة معًا، فيُعرضان كلاهما. */
+    static boolean due(long at, long lastRun, long now) {
+        return at <= now && at > lastRun && now - at <= GRACE;
     }
 
     /** أول تنبيه قادم، أو -1. */

@@ -47,7 +47,7 @@ await click('[data-a=setupNext]');
 await click('[data-a=setupDone]');
 await click('[data-a=habit][data-id=am]');
 await has('[data-a=habit][data-id=am][aria-pressed=true]');
-assert.equal(await run(`document.fonts.load('16px "IBM Plex Sans Arabic"', 'حياتي').then(f => f.length > 0)`), true);
+assert.equal(await run(`document.fonts.load('700 16px Tajawal', 'حياتي').then(f => f.length > 0)`), true);
 shot('2-today');
 
 await run(`location.hash = 'prayer'`);
@@ -56,8 +56,25 @@ await until('جدولة التنبيه', () => alarms() > 0);
 console.log('✓ التنبيه مجدول');
 shot('3-prayer');
 
+// التقويم: موعد غدًا مع تذكير، ثم يجب أن يبقى بعد الإغلاق
+await run(`location.hash = 'calendar'`);
+await click('[data-a=calAdd]');
+await click('#dlg [data-c=events]');
+await run(`(() => { const f = document.querySelector('#dlg form').elements, d = new Date(Date.now() + 864e5); f.title.value = 'موعد تجريبي'; f.date.value = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); f.from.value = '10:00'; f.remind.value = '15'; })()`);
+await click('#dlg form .pri');
+assert.equal(await run(`!!new Intl.DateTimeFormat('en-u-ca-islamic-umalqura').resolvedOptions().calendar.match('umalqura') && document.querySelectorAll('.cell small').length > 27`), true);
+await run(`document.querySelector('[data-a=calMode][data-id=next]').click()`);
+await has('.days .ev');
+await until('تذكير الموعد في الخطة', () => sh(`run-as ${PKG} cat shared_prefs/alarms.xml`).includes('موعد تجريبي'));
+console.log('✓ التقويم والتاريخ الهجري وتذكير الموعد');
+shot('5-calendar');
+
 sh(`am force-stop ${PKG}`);
 await launch();
+await run(`location.hash = 'calendar'`);
+await click('[data-a=calMode][data-id=next]');
+await has('.days .ev');
+await run(`location.hash = 'today'`);
 await has('[data-a=habit][data-id=am][aria-pressed=true]');
 console.log('✓ البيانات باقية بعد الإغلاق القسري');
 

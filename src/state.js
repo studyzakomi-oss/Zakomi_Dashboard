@@ -6,7 +6,7 @@ import { t } from './i18n/index.js';
 
 export const S = Object.fromEntries(COLLECTIONS.map(c => [c, {}]));
 /** حالة العرض المؤقتة، ولا تُحفظ */
-export const ui = { view: 'today', taskFilter: 'all', board: false, day: today(), month: today().slice(0, 7), scrollX: null, subject: null, editing: false, alarms: null };
+export const ui = { view: 'today', taskFilter: 'all', board: false, allTips: false, cal: { mode: 'month', day: today() }, day: today(), month: today().slice(0, 7), scrollX: null, subject: null, editing: false, alarms: null };
 
 let db = null, redraw = () => {}, notify = () => {};
 export const onChange = (draw, toast) => { redraw = draw; notify = toast; };

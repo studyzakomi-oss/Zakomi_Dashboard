@@ -3,7 +3,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { t } from '../i18n/index.js';
 import { today } from '../lib/dates.js';
 import { exportText, parseImport, planImport } from '../lib/transfer.js';
-import { batch, S, toast } from '../state.js';
+import { batch, patch, S, toast } from '../state.js';
 import { $, btn, h } from './parts.js';
 
 const Files = registerPlugin('HayatiFiles');
@@ -11,22 +11,26 @@ const native = Capacitor.isNativePlatform();
 const MAX = 20 * 1024 * 1024;
 const fileName = () => `hayati-${today()}.json`;
 
+/** يعرف الاقتراح متى أُخذت آخر نسخة */
+const saved = () => patch('settings', 'main', { exported: today() });
+
 function download() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([exportText(S)], { type: 'application/json' }));
   a.download = fileName();
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  saved();
 }
 export async function exportShare() {
   if (!native) return download();
-  try { await Files.share({ name: fileName(), text: exportText(S) }); } catch { toast(t.settings.shareFailed); }
+  try { await Files.share({ name: fileName(), text: exportText(S) }); saved(); } catch { toast(t.settings.shareFailed); }
 }
 export async function exportFile() {
   if (!native) return download();
-  try { if ((await Files.save({ name: fileName(), text: exportText(S) })).saved) toast(t.settings.saved); } catch { toast(t.settings.shareFailed); }
+  try { if ((await Files.save({ name: fileName(), text: exportText(S) })).saved) { toast(t.settings.saved); saved(); } } catch { toast(t.settings.shareFailed); }
 }
-export const exportCopy = () => navigator.clipboard.writeText(exportText(S)).then(() => toast(t.settings.copied), () => toast(t.settings.copyFailed));
+export const exportCopy = () => navigator.clipboard.writeText(exportText(S)).then(() => { toast(t.settings.copied); saved(); }, () => toast(t.settings.copyFailed));
 
 let parsed = null, prefer = 'file';
 

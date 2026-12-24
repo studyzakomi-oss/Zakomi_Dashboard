@@ -24,13 +24,16 @@ export function drawSky() {
   const y = m => { const v = tm.altitude(m); return v > 0 ? hz - v / top * (hz - 26) : Math.min(H - 4, hz - v / 20 * (H - hz - 8)); };
   let path = '';
   for (let m = a; m <= b; m += 6) path += (path ? 'L' : 'M') + x(m).toFixed(1) + ' ' + y(m).toFixed(1);
-  const st = (m, c) => `<stop offset="${((m - a) / (b - a)).toFixed(3)}" stop-color="${c}"/>`;
-  const n = Math.max(a, Math.min(b, nowMinutes())), up = tm.altitude(n) > 0, pr = day(today()).prayers || {}, sun = up ? '#ffe7b8' : '#cfd6e6';
+  const n = Math.max(a, Math.min(b, nowMinutes())), up = tm.altitude(n) > 0, pr = day(today()).prayers || {};
+  let gone = '';
+  for (let m = a; m < n; m += 6) gone += (gone ? 'L' : 'M') + x(m).toFixed(1) + ' ' + y(m).toFixed(1);
+  if (gone) gone += 'L' + x(n).toFixed(1) + ' ' + y(n).toFixed(1);
   svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
-  svg.innerHTML = `<defs><linearGradient id="g" x1="1" x2="0">${st(a, '#23263a')}${st(tm.fajr, '#343a5c')}${st(tm.rise, '#c98a78')}${st(tm.rise + 70, '#7fa3bf')}${st(tm.dhuhr, '#8db3cc')}${st(tm.asr, '#8fa9b8')}${st(tm.maghrib, '#cf8068')}${st(tm.maghrib + 45, '#4b4468')}${st(b, '#23263a')}</linearGradient><linearGradient id="v" x2="0" y2="1"><stop stop-color="#1b1b1d" stop-opacity=".38"/><stop offset="1" stop-color="#1b1b1d" stop-opacity="0"/></linearGradient></defs>
-<rect width="${w}" height="${H}" fill="url(#g)"/><rect width="${w}" height="${hz}" fill="url(#v)"/>
-<path d="M0 ${hz} Q${w * .2} ${hz - 16} ${w * .42} ${hz - 2} T${w * .8} ${hz - 6} T${w} ${hz} V${H} H0Z" fill="#232428"/>
-<path d="${path}" fill="none" stroke="#f4efe6" stroke-opacity=".55" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
-<circle cx="${x(n)}" cy="${y(n)}" r="${up ? 22 : 15}" fill="${sun}" opacity=".22"/><circle cx="${x(n)}" cy="${y(n)}" r="${up ? 13 : 9}" fill="${sun}"/>
-${PRAYERS.map(p => `<circle cx="${x(tm[p])}" cy="${y(tm[p])}" r="6" fill="${pr[p] === 1 ? '#93c29a' : pr[p] === 2 ? '#dfc07f' : '#28282b'}" stroke="#f4efe6" stroke-width="2"/>`).join('')}`;
+  // ألوان مسطحة: لا تدرجات في الهوية. الأزرق لما مضى من اليوم وحده.
+  svg.innerHTML = `<rect width="${w}" height="${H}" fill="#001F55"/>
+<path d="M0 ${hz} Q${w * .2} ${hz - 16} ${w * .42} ${hz - 2} T${w * .8} ${hz - 6} T${w} ${hz} V${H} H0Z" fill="#1E2A5A"/>
+<path d="${path}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<path d="${gone}" fill="none" stroke="#4C86E8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+${PRAYERS.map(p => `<circle cx="${x(tm[p])}" cy="${y(tm[p])}" r="7" fill="${pr[p] === 1 ? '#fff' : pr[p] === 2 ? '#8FA0CF' : '#001F55'}" stroke="#fff" stroke-width="2.500"/>`).join('')}
+<circle cx="${x(n)}" cy="${y(n)}" r="${up ? 14 : 10}" fill="#fff" stroke="#141418" stroke-width="2.500"/>${up ? `<circle cx="${x(n)}" cy="${y(n)}" r="6" fill="#4C86E8"/>` : `<circle cx="${x(n) + 4}" cy="${y(n) - 3}" r="6" fill="#001F55"/>`}`;
 }

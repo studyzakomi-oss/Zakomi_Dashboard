@@ -3,7 +3,7 @@ import { t } from '../i18n/index.js';
 import { add, today } from '../lib/dates.js';
 import { pct, weightedAverage } from '../lib/stats.js';
 import { all, day, S, ui } from '../state.js';
-import { AREA_COLOR, bars, btn, byDue, byNext, dueReviews, h, head, isTask, nf, none, rel, reviewRow, sec, stepper, tag, taskRow, weekSum } from '../ui/parts.js';
+import { AREAS, bars, btn, byDue, byNext, dueReviews, h, head, isTask, nf, none, rel, reviewRow, sec, stepper, tag, taskRow, weekSum } from '../ui/parts.js';
 
 export const KINDS = ['chapter', 'hw', 'tp', 'todo'];
 export const STAGES = [0, 4, 1, 2, 3];
@@ -23,7 +23,7 @@ export function studyScreen() {
   const work = tasks.filter(isTask).filter(x => x.area === 'study' && x.st !== 2).sort(byDue);
   const row = s => {
     const a = tasks.filter(x => x.subj === s.id), ch = a.filter(x => x.kind === 'chapter'), done = ch.filter(x => x.st === 2).length, open = a.filter(x => isTask(x) && x.st !== 2).length;
-    return `<div class="item"><button class="t" data-a="subject" data-id="${h(s.id)}"><b>${h(s.name)}</b><small>${ch.length ? t.study.chapters(done, ch.length) : ''}${open ? t.study.open(open) : t.study.noOpen}</small><div class="meter" style="--c:var(--acc)"><i style="width:${pct(done, ch.length)}%"></i></div></button><b class="num">${s.avg === '' || s.avg == null ? '—' : h(s.avg)}</b></div>`;
+    return `<div class="item"><button class="t" data-a="subject" data-id="${h(s.id)}"><b>${h(s.name)}</b><small>${ch.length ? t.study.chapters(done, ch.length) : ''}${open ? t.study.open(open) : t.study.noOpen}</small><div class="meter"><i style="width:${pct(done, ch.length)}%"></i></div></button><b class="num">${s.avg === '' || s.avg == null ? '—' : h(s.avg)}</b></div>`;
   };
   return head(t.nav.study, btn('new', t.study.newSubject, 'data-c="subjects"', 'pri')) + `<div class="cols"><div class="col">${sec(t.study.subjects, subjects.length ? (av != null ? `<p class="big num">${av.toFixed(2)}<span class="dim sm">${t.study.average}</span></p>` : '') + subjects.map(row).join('') : none(t.study.none))}${sec(t.study.lessons, dueReviews('lesson').sort(byNext).map(reviewRow).join('') || none(t.study.noLessons), btn('new', t.c.add, 'data-c="reviews" data-kind="lesson"'))}</div>
 <div class="col">${sec(t.study.work, work.map(taskRow).join('') || none(t.study.noWork), btn('new', t.c.add, 'data-c="tasks" data-area="study"'))}${sec(t.study.time, `<div class="card">${stepper(t.today, 'study', day(today()).study, t.study.minutes, 25)}${bars('study')}<p class="dim sm" style="margin-top:8px">${t.study.week(nf(weekSum('study') / 60))}</p></div>`)}</div></div>`;
@@ -40,7 +40,7 @@ export function contentScreen() {
 const FILTERS = ['study', 'deen', 'health', 'habits', 'content', 'other'];
 export function tasksScreen() {
   const every = all('tasks').filter(isTask), f = ui.taskFilter, k = today(), week = add(k, 7);
-  const areas = Object.keys(AREA_COLOR).filter(a => FILTERS.includes(a) || every.some(x => x.area === a));
+  const areas = AREAS.filter(a => FILTERS.includes(a) || every.some(x => x.area === a));
   const list = every.filter(x => f === 'all' || x.area === f), open = list.filter(x => x.st !== 2).sort(byDue);
   const groups = [open.filter(x => x.due && x.due < k), open.filter(x => x.due === k), open.filter(x => x.due > k && x.due <= week), open.filter(x => x.due > week), open.filter(x => !x.due), list.filter(x => x.st === 2).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || '')).slice(0, 30)];
   const board = () => `<div class="board">${t.status.map((n, i) => {

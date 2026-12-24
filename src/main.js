@@ -6,20 +6,22 @@ import { today } from './lib/dates.js';
 import { placeOf } from './lib/cities.js';
 import { openStore } from './storage/store.js';
 import { backend } from './storage/backends.js';
-import { all, cfg, connect, onChange, ui } from './state.js';
+import { all, cfg, connect, onChange, patch, S, ui } from './state.js';
 import { native, refreshStatus, syncAlarms } from './alarms.js';
 import { adhkarScreen, devScreen, habitsScreen, prayerScreen, quranScreen, todayScreen } from './screens/daily.js';
 import { contentScreen, studyScreen, tasksScreen } from './screens/work.js';
+import { calendarScreen } from './screens/calendar.js';
 import { trackScreen } from './screens/track.js';
 import { settingsScreen, setup, setupScreen } from './screens/settings.js';
 import { actions } from './ui/actions.js';
 import { $, btn, h } from './ui/parts.js';
 import { drawSky } from './ui/sky.js';
 import { icon } from './ui/art.js';
+import { logo } from './ui/brand.js';
 
 /* لإضافة قسم: شاشة هنا، واسم في i18n (nav)، ورسم في ui/art.js */
-const SCREENS = { today: todayScreen, prayer: prayerScreen, adhkar: adhkarScreen, quran: quranScreen, habits: habitsScreen, study: studyScreen, content: contentScreen, tasks: tasksScreen, dev: devScreen, track: trackScreen, settings: settingsScreen };
-const MAIN = ['today', 'prayer', 'habits', 'tasks'];
+const SCREENS = { today: todayScreen, calendar: calendarScreen, prayer: prayerScreen, adhkar: adhkarScreen, quran: quranScreen, habits: habitsScreen, study: studyScreen, content: contentScreen, tasks: tasksScreen, dev: devScreen, track: trackScreen, settings: settingsScreen };
+const MAIN = ['today', 'calendar', 'prayer', 'tasks'];
 
 let ready = false, frame = 0, shownNav = '', lastDay = today();
 
@@ -57,10 +59,17 @@ function paint() {
   if (focus) view.querySelector(focus)?.focus({ preventScroll: true });
 }
 
+function theme() {
+  const v = cfg().theme || 'light', dark = v === 'dark' || v === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  try { localStorage.setItem('hayati-theme', dark ? 'dark' : ''); } catch { /* للومضة الأولى فقط */ }
+}
+
 let settingsSeen = null;
 function draw() {
   if (!frame) frame = requestAnimationFrame(() => { frame = 0; paint(); });
-  const now = JSON.stringify(cfg());
+  const now = JSON.stringify([cfg(), S.events]);
+  if (ready) theme();
   if (ready && now !== settingsSeen) { settingsSeen = now; setTimeout(syncAlarms, 300); }
 }
 
@@ -93,6 +102,7 @@ function route() {
 function rollover() {
   const k = today();
   if (k === lastDay) return false;
+  if (ui.cal.day === lastDay) ui.cal.day = k;
   if (ui.day === lastDay || ui.day < k) ui.day = k;
   if (ui.month === lastDay.slice(0, 7)) ui.month = k.slice(0, 7);
   lastDay = k;
@@ -114,7 +124,8 @@ async function boot() {
   document.documentElement.lang = t.lang;
   document.documentElement.dir = t.dir;
   document.title = t.app;
-  $('brand').textContent = t.app;
+  $('brand').innerHTML = `${logo}<b>${t.app}</b>`;
+  try { if (localStorage.getItem('hayati-theme')) document.documentElement.dataset.theme = 'dark'; } catch { /* المظهر الفاتح */ }
   $('more').setAttribute('aria-label', t.nav.all);
   document.querySelectorAll('nav').forEach(n => n.setAttribute('aria-label', t.nav.label));
   onChange(draw, toast);
@@ -123,6 +134,11 @@ async function boot() {
     // زر رُسم قبل منتصف الليل يحمل تاريخ أمس: أعد الرسم بدل تسجيل يوم خاطئ
     if (b && !rollover()) actions[b.dataset.a]?.({ ...b.dataset });
   });
+  document.addEventListener('change', e => {
+    const k = e.target.dataset.set;
+    if (k) patch('settings', 'main', { [k]: k === 'theme' ? e.target.value : +e.target.value });
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => ready && theme());
   try { connect(await openStore(backend())); } catch (e) {
     console.error(e);
     $('view').innerHTML = `<p class="empty">${h(t.loadFailed)}</p>`;

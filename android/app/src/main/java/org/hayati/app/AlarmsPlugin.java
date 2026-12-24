@@ -24,7 +24,12 @@ public class AlarmsPlugin extends Plugin {
 
     @PluginMethod
     public void set(PluginCall call) {
-        Alarms.replace(getContext(), call.getArray("items", new JSArray()), call.getString("channel", "Prayer"));
+        Alarms.replace(
+            getContext(),
+            call.getArray("items", new JSArray()),
+            call.getString("channel", "Prayer"),
+            call.getString("events", "Events")
+        );
         call.resolve();
     }
 

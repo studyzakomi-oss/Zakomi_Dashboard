@@ -2,7 +2,7 @@
 export const COLLECTIONS = ['days', 'tasks', 'events', 'reviews', 'subjects', 'habits', 'money', 'content', 'skills', 'notes', 'settings', 'goals', 'look', 'lists'];
 
 const NEED = { tasks: ['title'], events: ['title'], reviews: ['title', 'next'], subjects: ['name'], habits: ['name'], money: ['date'], content: ['title'], skills: ['name'], notes: ['title'], goals: ['title'], look: ['title'], lists: ['title'] };
-const DATES = ['due', 'doneAt', 'date', 'next', 'last'];
+const DATES = ['due', 'doneAt', 'date', 'next', 'last', 'until'];
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const ID = /^[\w.:-]{1,128}$/;
 const BAD = new Set(['__proto__', 'constructor', 'prototype']);

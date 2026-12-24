@@ -77,7 +77,7 @@ public class DeviceTest {
     @Test
     public void alarmFiresThroughTheSystem() throws Exception {
         long now = System.currentTimeMillis();
-        Alarms.replace(c, new JSONArray().put(item(now + 3000, "soon")).put(item(now + 86400000L, "later")), "Prayer");
+        Alarms.replace(c, new JSONArray().put(item(now + 3000, "soon")).put(item(now + 86400000L, "later")), "Prayer", "Events");
         assertNull(shown());
         for (int i = 0; i < 120 && shown() == null; i++) SystemClock.sleep(500);
         assertEquals("soon", shown());

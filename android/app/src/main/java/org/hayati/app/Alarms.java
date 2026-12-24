@@ -22,6 +22,7 @@ final class Alarms {
 
     static final String FIRE = "org.hayati.app.FIRE";
     private static final String CHANNEL = "prayer";
+    private static final String EVENTS = "events";
 
     private Alarms() {}
 
@@ -29,9 +30,9 @@ final class Alarms {
         return c.getSharedPreferences("alarms", Context.MODE_PRIVATE);
     }
 
-    static void replace(Context c, JSONArray items, String channelName) {
+    static void replace(Context c, JSONArray items, String channelName, String eventsName) {
         run(c); // لا يضيع تنبيه حان وقته لحظة التحديث
-        prefs(c).edit().putString("items", items.toString()).putString("channel", channelName).commit();
+        prefs(c).edit().putString("items", items.toString()).putString("channel", channelName).putString("events", eventsName).commit();
         run(c);
     }
 
@@ -50,9 +51,8 @@ final class Alarms {
         for (int i = 0; i < at.length; i++) at[i] = items.optJSONObject(i).optLong("at");
 
         long last = Math.min(prefs(c).getLong("last", now), now);
-        int due = AlarmPlan.due(at, last, now);
         prefs(c).edit().putLong("last", now).commit();
-        if (due >= 0) show(c, items.optJSONObject(due));
+        for (int i = 0; i < at.length; i++) if (AlarmPlan.due(at[i], last, now)) show(c, items.optJSONObject(i));
 
         AlarmManager am = c.getSystemService(AlarmManager.class);
         PendingIntent pi = PendingIntent.getBroadcast(
@@ -74,10 +74,16 @@ final class Alarms {
     private static void show(Context c, JSONObject item) {
         NotificationManagerCompat nm = NotificationManagerCompat.from(c);
         if (!nm.areNotificationsEnabled()) return;
+        boolean event = item.optBoolean("event");
+        String channel = event ? EVENTS : CHANNEL;
         c
             .getSystemService(NotificationManager.class)
             .createNotificationChannel(
-                new NotificationChannel(CHANNEL, prefs(c).getString("channel", "Prayer"), NotificationManager.IMPORTANCE_HIGH)
+                new NotificationChannel(
+                    channel,
+                    event ? prefs(c).getString("events", "Events") : prefs(c).getString("channel", "Prayer"),
+                    NotificationManager.IMPORTANCE_HIGH
+                )
             );
         PendingIntent open = PendingIntent.getActivity(
             c,
@@ -87,10 +93,10 @@ final class Alarms {
         );
         try {
             nm.notify(
-                1,
-                new NotificationCompat.Builder(c, CHANNEL)
+                item.optInt("id", 1),
+                new NotificationCompat.Builder(c, channel)
                     .setSmallIcon(R.drawable.ic_notify)
-                    .setColor(0xFFA79BF2)
+                    .setColor(0xFF001F55)
                     .setContentTitle(item.optString("title"))
                     .setContentText(item.optString("body"))
                     .setCategory(NotificationCompat.CATEGORY_REMINDER)

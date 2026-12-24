@@ -2,7 +2,7 @@
   "appId": "org.hayati.app",
   "appName": "حياتي",
   "webDir": "dist",
-  "backgroundColor": "#1b1b1d",
+  "backgroundColor": "#001f55",
   "plugins": {
     "SystemBars": {
       "style": "DARK"
