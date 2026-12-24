@@ -3,8 +3,15 @@
   "appName": "حياتي",
   "webDir": "dist",
   "backgroundColor": "#1b1b1d",
-  "loggingBehavior": "debug",
   "plugins": {
-    "SystemBars": { "style": "DARK" }
+    "SystemBars": {
+      "style": "DARK"
+    }
+  },
+  "server": {
+    "errorPath": "webview.html"
+  },
+  "android": {
+    "minWebViewVersion": 93
   }
 }
