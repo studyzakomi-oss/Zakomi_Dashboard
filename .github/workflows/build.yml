@@ -33,19 +33,29 @@ jobs:
       - run: npm run sync
       - name: بناء النسخة التجريبية
         working-directory: android
-        run: ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest -PversionName="$(node -p "require('../package.json').version")" -PversionCode="$GITHUB_RUN_NUMBER"
+        run: ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease -PversionName="$(node -p "require('../package.json').version")" -PversionCode="$GITHUB_RUN_NUMBER"
       - name: لا صلاحية إنترنت
         run: bash scripts/check-apk.sh android/app/build/outputs/apk/debug/app-debug.apk
-      - run: mkdir out && cp android/app/build/outputs/apk/debug/app-debug.apk out/hayati-debug.apk && cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk out/test.apk
+      - name: توقيع نسخة الإصدار بمفتاح مؤقت، لاختبارها على المحاكي فقط
+        run: |
+          export KEYSTORE_PASSWORD=ci-only-$RANDOM$RANDOM
+          openssl req -x509 -newkey rsa:2048 -sha256 -days 2 -nodes -subj "/CN=CI" -keyout "$RUNNER_TEMP/k.pem" -out "$RUNNER_TEMP/c.pem"
+          openssl pkcs12 -export -inkey "$RUNNER_TEMP/k.pem" -in "$RUNNER_TEMP/c.pem" -name ci -passout env:KEYSTORE_PASSWORD -out "$RUNNER_TEMP/ci-key"
+          KEYSTORE_BASE64=$(base64 -w0 "$RUNNER_TEMP/ci-key") bash scripts/sign.sh android/app/build/outputs/apk/release/app-release-unsigned.apk out/release-ci.apk
+          bash scripts/check-apk.sh out/release-ci.apk
+      - run: mkdir -p out && cp android/app/build/outputs/apk/debug/app-debug.apk out/hayati-debug.apk && cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk out/test.apk
       - uses: actions/upload-artifact@v7
         with:
           name: hayati-debug-apk
           path: out/hayati-debug.apk
+          archive: false
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: device-test-apk
-          path: out/test.apk
+          path: |
+            out/test.apk
+            out/release-ci.apk
           retention-days: 1
 
   device:
@@ -66,6 +76,8 @@ jobs:
         run: bash scripts/emulator.sh "system-images;android-35;default;x86_64"
       - name: اختبار التطبيق
         run: bash scripts/device-test.sh apk/hayati-debug.apk apk/test.apk
+      - name: نسخة الإصدار المصغّرة تفتح
+        run: bash scripts/release-smoke.sh apk/release-ci.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:

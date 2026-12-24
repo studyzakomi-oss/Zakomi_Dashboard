@@ -1,0 +1,73 @@
+name: نشر إصدار
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'رقم الإصدار، مثل 0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: رقم الإصدار ومفتاح التوقيع
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT: ${{ inputs.version }}
+          HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_KEY" != true ]; then
+            echo "::error::لم يُضف مفتاح التوقيع بعد. أضف KEYSTORE_BASE64 وKEYSTORE_PASSWORD في Settings > Secrets and variables > Actions. الخطوات في docs/RELEASE.md"
+            exit 1
+          fi
+          raw="${INPUT:-$GITHUB_REF_NAME}"
+          bash scripts/version.sh "$raw" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+      - run: npm run sync
+        env:
+          APP_VERSION: ${{ steps.v.outputs.name }}
+      - name: بناء
+        working-directory: android
+        run: ./gradlew testDebugUnitTest assembleRelease -PversionName="${{ steps.v.outputs.name }}" -PversionCode="${{ steps.v.outputs.code }}"
+
+      - name: توقيع
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: bash scripts/sign.sh android/app/build/outputs/apk/release/app-release-unsigned.apk "out/hayati-${{ steps.v.outputs.name }}.apk"
+
+      - name: نشر
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.v.outputs.name }}
+        run: |
+          bash scripts/check-apk.sh "out/hayati-$NAME.apk"
+          cd out
+          sha256sum "hayati-$NAME.apk" > "hayati-$NAME.apk.sha256"
+          gh release create "v$NAME" "hayati-$NAME.apk" "hayati-$NAME.apk.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "حياتي $NAME" --generate-notes
