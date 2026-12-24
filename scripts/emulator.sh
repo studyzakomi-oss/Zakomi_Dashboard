@@ -16,3 +16,5 @@ trap '[ $? = 0 ] || tail -40 /tmp/emulator.log' EXIT
 timeout 180 adb wait-for-device
 timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'
 adb shell input keyevent 82
+# نافذة «System UI لا يستجيب» على جهاز CI بطيء تغطي التطبيق وتُفشل الفحص. فحوصنا تشترط نص التطبيق نفسه، فلا يُخفى عطل فيه.
+adb shell settings put global hide_error_dialogs 1
